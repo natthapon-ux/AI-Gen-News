@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design Tokens (Light) ── */
+    :root {
+      --canvas:        #F0F0F0;
+      --bg:            #FFFFFF;
+      --bg-secondary:  #F5F5F5;
+      --bg-hover:      #EBEBEB;
+      --bg-input:      #FFFFFF;
+      --border:        #E5E5E5;
+      --border-focus:  #18A0FB;
+      --text:          #333333;
+      --text-secondary:#888888;
+      --text-tertiary: #AAAAAA;
+      --blue-light:    #EBF6FF;
+      --green-light:   #EAFAF4;
+      --red-light:     #FEF0ED;
+      --shadow:        0 4px 20px rgba(0,0,0,0.18), 0 1px 4px rgba(0,0,0,0.1);
+      --blue:          #18A0FB;
+      --blue-hover:    #0D8FE8;
+      --green:         #1BC47D;
+      --green-hover:   #17B371;
+      --red:           #F24822;
+      --yellow:        #F59E0B;
+      --radius-sm:     4px;
+      --radius-md:     6px;
+      --transition-fast: 0.1s;
+      --transition-base: 0.12s;
+      --transition-slow: 0.15s;
+      --transition-btn-flow: 1.5s;
+    }
+
+    /* ── Design Tokens (Dark) ── */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas:        #1E1E1E;
+        --bg:            #2C2C2C;
+        --bg-secondary:  #383838;
+        --bg-hover:      #444444;
+        --bg-input:      #1E1E1E;
+        --border:        #3C3C3C;
+        --border-focus:  #18A0FB;
+        --text:          #E5E5E5;
+        --text-secondary:#999999;
+        --text-tertiary: #5C5C5C;
+        --blue-light:    #1A3A52;
+        --green-light:   #1A3D2E;
+        --red-light:     #3D1A15;
+        --shadow:        0 4px 24px rgba(0,0,0,0.55), 0 1px 6px rgba(0,0,0,0.3);
+      }
+    }
+
+    /* ── Base ── */
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      margin: 0;
+    }
+
+    /* ── Plugin Window ── */
+    .plugin-window {
+      width: 360px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Body ── */
+    .body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ── Typography ── */
+    .heading-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .heading-sub   { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      margin: 0 -16px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1;
+      height: 48px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 400;
+      font-family: inherit;
+      cursor: pointer;
+      border-bottom: none;
+      transition: color 0.12s, font-weight 0.12s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 10px; font-weight: 600; color: var(--text-secondary);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    /* ── Divider ── */
+    .divider { height: 1px; background: var(--border); margin: 0 -16px; }
+
+    /* ── Button Base ── */
+    .btn-base {
+      height: 32px;
+      border-radius: var(--radius-md);
+      border: none;
+      font-size: 11px; font-weight: 500;
+      cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background var(--transition-base), opacity var(--transition-base);
+    }
+    .btn-base:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* ── Select Frame Button ── */
+    #selectBtn {
+      width: 100%;
+      background: var(--blue);
+      color: #fff;
+    }
+    #selectBtn:hover:not(:disabled) { background: var(--blue-hover); }
+    #selectBtn.selected             { background: var(--green); }
+    #selectBtn.selected:hover       { background: var(--green-hover); }
+    #selectBtn.error                { background: var(--red); }
+    #selectBtn.error:hover          { background: #db3d1a; }
+
+    /* ── Input Field Base ── */
+    .input-field {
+      display: flex; align-items: center; height: 32px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm); background: var(--bg-input);
+      overflow: hidden; transition: border-color var(--transition-slow);
+    }
+    .input-field:focus-within { border-color: var(--border-focus); }
+    .input-field input {
+      flex: 1; height: 100%; border: none; outline: none;
+      padding: 0 10px; font-size: 11px; color: var(--text);
+      background: transparent; font-family: inherit;
+    }
+    .input-field input::placeholder { color: var(--text-tertiary); }
+
+    /* ── API Key ── */
+    .eye-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 0 10px; color: var(--text-secondary);
+      display: flex; align-items: center;
+    }
+
+    /* ── Drop Zone ── */
+    .dropzone {
+      height: 92px;
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius-md);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; background: var(--bg-input);
+      transition: all var(--transition-slow); position: relative;
+    }
+    .dropzone.dragover {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+    .dropzone input {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    }
+    .dropzone-upload-icon { color: var(--text-tertiary); transition: color var(--transition-slow); }
+    .dropzone.dragover .dropzone-upload-icon { color: var(--blue); }
+    .dropzone-text { font-size: 11px; color: var(--text-secondary); transition: color var(--transition-slow); }
+    .dropzone.dragover .dropzone-text { color: var(--blue); }
+
+    /* ── Actions ── */
+    .actions { display: flex; gap: 8px; }
+
+    #genBtn {
+      flex: 1;
+      background: var(--blue);
+      color: #fff;
+    }
+    #genBtn:hover:not(:disabled) { background: var(--blue-hover); }
+    #genBtn:disabled              { cursor: not-allowed; }
+    #genBtn.loading {
+      background: linear-gradient(90deg, #18A0FB, #5BBFFF, #18A0FB);
+      background-size: 200% 100%;
+      animation: btnFlow var(--transition-btn-flow) linear infinite;
+    }
+
+    #clearBtn {
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text); font-size: 11px; font-weight: 400;
+      white-space: nowrap;
+      transition: background var(--transition-fast);
+    }
+    #clearBtn:hover:not(:disabled) { background: var(--bg-hover); }
+    #clearBtn:disabled              { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Configuration ── */
+    .endpoint-row {
+      gap: 8px; padding: 0 10px;
+    }
+    .endpoint-icon {
+      width: 14px; height: 14px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    #endpointInput {
+      flex: 1; height: 100%;
+      border: none; outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 11px;
+      font-family: inherit;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+    #endpointInput::placeholder { color: var(--text-tertiary); }
+    .config-help {
+      font-size: 10px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+      margin-top: -4px;
+      white-space: pre-line;
+    }
+    .config-help-ai {
+      margin-top: 6px;
+    }
+    .config-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+    }
+    .config-toggle-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .config-toggle-title {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .config-toggle-sub {
+      font-size: 10px;
+      color: var(--text-secondary);
+      line-height: 1.2;
+    }
+    .generate-toggle-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #8f8f8f;
+      border-radius: 999px;
+      transition: background var(--transition-slow);
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform var(--transition-slow);
+    }
+    .switch input:checked + .slider {
+      background: var(--green);
+    }
+    .switch input:checked + .slider:before {
+      transform: translateX(14px);
+    }
+    .endpoint-row.disabled {
+      opacity: 0.6;
+    }
+    #endpointInput:disabled {
+      cursor: not-allowed;
+    }
+    #connectBtn {
+      width: 100%;
+      background: var(--blue);
+      color: #fff;
+    }
+    #connectBtn:hover:not(:disabled) { background: var(--blue-hover); }
+
+    /* ── Status ── */
+    .status { font-size: 11px; color: var(--text-secondary); line-height: 1.5; min-height: 16px; }
+
+    /* ── Progress Bar ── */
+    .progress {
+      height: 4px; background: var(--border);
+      border-radius: 2px; overflow: hidden; position: relative;
+    }
+    .bar {
+      height: 100%; width: 0%; background: var(--green);
+      border-radius: 2px; position: relative; overflow: hidden;
+      transition: width 0.3s ease;
+    }
+    .bar.active::after {
+      content: ""; position: absolute; top: 0; left: -100%;
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+
+    /* ── File List ── */
+    #fileList { display: flex; flex-direction: column; gap: 1px; }
+
+    .file-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 8px; border-radius: var(--radius-sm);
+      transition: background var(--transition-fast);
+    }
+    .file-item:hover { background: var(--bg-hover); }
+
+    .file-item-left {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; overflow: hidden; flex: 1;
+    }
+    .file-name {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 190px; color: var(--text);
+    }
+    .file-arrow { color: var(--text-tertiary); flex-shrink: 0; }
+    .file-status {
+      display: flex; align-items: center; gap: 3px;
+      font-size: 11px; flex-shrink: 0;
+    }
+    .file-status.waiting    { color: var(--text-secondary); }
+    .file-status.processing { color: var(--yellow); }
+    .file-status.done       { color: var(--green); }
+    .file-status.error      { color: var(--red); }
+
+    .file-actions {
+      display: flex; gap: 2px; flex-shrink: 0;
+      opacity: 0; transition: opacity var(--transition-fast);
+    }
+    .file-item:hover .file-actions { opacity: 1; }
+
+    .mini-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 4px; border-radius: 3px; color: var(--text-secondary);
+      display: flex; align-items: center; transition: all var(--transition-fast);
+    }
+    .mini-btn:hover        { background: var(--bg-hover); color: var(--text); }
+    .mini-btn.danger:hover { background: var(--red-light); color: var(--red); }
+
+    /* ── Spinner (inline status) ── */
+    .status-spinner {
+      display: inline-block; width: 10px; height: 10px;
+      border: 1.5px solid rgba(245, 158, 11, 0.35);
+      border-top-color: #F59E0B;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+    }
+
+    /* ── Button Spinner ── */
+    .spinner {
+      display: inline-block; width: 11px; height: 11px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* ── Keyframes ── */
+    @keyframes spin     { to { transform: rotate(360deg); } }
+    @keyframes shimmer  { 0%{left:-100%} 100%{left:100%} }
+    @keyframes btnFlow  { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  </style>
+</head>
+
+<body>
+
+<div class="plugin-window">
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Heading -->
+    <div>
+      <div class="heading-title">AI Gen News · AI Generator</div>
+      <div class="heading-sub">By Boat Natthapon</div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabGenerate" class="tab-btn active" type="button">Generate</button>
+      <button id="tabConfig" class="tab-btn" type="button">Configuration</button>
+    </div>
+
+    <div id="panelGenerate" class="tab-panel active">
+      <!-- Selection -->
+      <div>
+        <span class="section-label">Selection</span>
+        <button id="selectBtn" class="btn-base" onclick="selectFrame()">Select Reference Frame</button>
+      </div>
+
+      <!-- Drop Zone -->
+      <div>
+        <span class="section-label" id="dropLabel">Reference Images</span>
+        <div class="dropzone" id="dropzone">
+          <svg class="dropzone-upload-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+            <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+          </svg>
+          <span class="dropzone-text" id="dropText">Click / Drag / Paste Image</span>
+          <input type="file" id="file" multiple accept="image/*" />
+        </div>
+      </div>
+
+      <div>
+        <span class="section-label">Remark (Optional)</span>
+        <div class="endpoint-row input-field">
+          <svg class="endpoint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <input id="remarkInput" type="text" placeholder="Add optional remark for this generation" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="generate-toggle-section">
+        <span class="section-label">Generate Type</span>
+        <div class="config-toggle">
+          <div class="config-toggle-text">
+            <span class="config-toggle-title" id="generateTypeTitle">Production</span>
+            <span class="config-toggle-sub" id="generateTypeHint">Turn ON = Production, Turn OFF = Test</span>
+          </div>
+          <label class="switch" for="generateTypeToggle">
+            <input id="generateTypeToggle" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button id="genBtn" class="btn-base" onclick="generateWrapper()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 4-8.5 8.5c-.83.83-.83 2.17 0 3 .83.83 2.17.83 3 0L18 7"/><path d="m15 4 2 2"/><path d="m18 2 4 4"/><path d="m2 18 4 4"/><path d="M20 8l1 1"/><path d="M16 2l2 2"/><path d="M2 20l2-2"/>
+          </svg>
+          Generate
+        </button>
+        <button id="clearBtn" class="btn-base" onclick="clearUI()">Clear</button>
+      </div>
+
+      <!-- Status -->
+      <div id="status" class="status">Idle</div>
+
+      <!-- Progress Bar -->
+      <div class="progress">
+        <div id="bar" class="bar"></div>
+      </div>
+
+      <!-- File List -->
+      <div id="fileList"></div>
+    </div>
+
+    <div id="panelConfig" class="tab-panel">
+      <div>
+        <span class="section-label">AI Settings (OpenAI Key)</span>
+        <div class="api-key-row input-field">
+          <input type="password" id="apiKey" placeholder="sk-••••••••••••••••••••" />
+          <button class="eye-btn" onclick="toggleApiKey()" id="eyeBtn" title="Toggle visibility">
+            <svg id="eyeIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <div class="config-help config-help-ai">API key is stored locally in this plugin on your device.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <span class="section-label">Log Settings</span>
+      <div class="config-toggle">
+        <div class="config-toggle-text">
+          <span class="config-toggle-title">Enable Google Sheet Log Sync</span>
+          <span class="config-toggle-sub" id="syncToggleHint">Turn ON to sync logs to your Google Sheet.</span>
+        </div>
+        <label class="switch" for="syncToggle">
+          <input id="syncToggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div>
+        <span class="section-label">Google Sheet Link</span>
+        <div class="endpoint-row input-field" id="endpointRow">
+          <svg class="endpoint-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.5 13.5a3 3 0 0 1 0-4.24l2.12-2.12a3 3 0 1 1 4.24 4.24l-1.06 1.06"/>
+            <path d="M13.5 10.5a3 3 0 0 1 0 4.24l-2.12 2.12a3 3 0 1 1-4.24-4.24l1.06-1.06"/>
+          </svg>
+          <input id="endpointInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+        </div>
+      </div>
+      <div class="config-help" id="configHelp">1. Paste your Google Sheet link.<br>2. Share that Sheet with n.pboat@gmail.com as Editor.<br>3. Click Connect. Logs will sync automatically after each generation.</div>
+      <button id="connectBtn" class="btn-base" type="button" disabled>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.5 13.5a3 3 0 0 1 0-4.24l2.12-2.12a3 3 0 1 1 4.24 4.24l-1.06 1.06"/>
+          <path d="M13.5 10.5a3 3 0 0 1 0 4.24l-2.12 2.12a3 3 0 1 1-4.24-4.24l1.06-1.06"/>
+        </svg>
+        Connect
+      </button>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── SVG Icons ──────────────────────────────────────────────────────────────────
+const ICON_CLOCK = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+const ICON_CHECK = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+const ICON_XCIRCLE = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
+const ICON_RETRY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>`;
+const ICON_TRASH = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+const ICON_EYE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const ICON_EYEOFF = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+const ICON_WAND = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8.5 8.5c-.83.83-.83 2.17 0 3 .83.83 2.17.83 3 0L18 7"/><path d="m15 4 2 2"/><path d="m18 2 4 4"/><path d="m2 18 4 4"/><path d="M20 8l1 1"/><path d="M16 2l2 2"/><path d="M2 20l2-2"/></svg>`;
+const ICON_CHECKFRAME = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+const ICON_LINK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5a3 3 0 0 1 0-4.24l2.12-2.12a3 3 0 1 1 4.24 4.24l-1.06 1.06"/><path d="M13.5 10.5a3 3 0 0 1 0 4.24l-2.12 2.12a3 3 0 1 1-4.24-4.24l1.06-1.06"/></svg>`;
+
+// ── Configuration Constants ────────────────────────────────────────────────────
+const CONFIG = {
+  // API & Endpoints
+  OPENAI_API_ENDPOINT: "https://api.openai.com/v1/responses",
+  OPENAI_API_MODEL: "gpt-4.1-mini",
+  API_KEY_PREFIX: "sk-",
+  API_KEY_MIN_LENGTH: 20,
+
+  // File Upload Limits
+  MAX_FILES: 20,
+  MAX_FILE_SIZE_MB: 5,
+  MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,
+
+  // Timing (milliseconds)
+  DEBOUNCE_RESIZE_MS: 100,
+  DEBOUNCE_API_KEY_MS: 300,
+  LOG_REQUEST_TIMEOUT_MS: 20000,
+  BUTTON_RESET_DELAY_MS: 800,
+  TIMER_UPDATE_INTERVAL_MS: 1000,
+  CONNECTOR_LOG_RETRY_MAX: 3,
+  CONNECTOR_LOG_RETRY_BASE_DELAY_MS: 1200,
+
+  // UI Classes & Status
+  FILE_STATUSES: ["waiting", "processing", "done", "error"],
+  TAB_NAMES: ["generate", "config"],
+
+  // Message Types (must match code.js)
+  MESSAGE_TYPES: {
+    RESIZE: "resize",
+    SELECT_FRAME: "select-frame",
+    SELECT_FRAME_RESULT: "select-frame-result",
+    LOGS_GET: "logs-get",
+    LOGS_GET_RESULT: "logs-get-result",
+    LOGS_SAVE: "logs-save",
+    LOGS_SAVE_RESULT: "logs-save-result",
+    API_KEY_GET: "api-key-get",
+    API_KEY_GET_RESULT: "api-key-get-result",
+    API_KEY_SET: "api-key-set",
+    API_KEY_SET_RESULT: "api-key-set-result",
+    GENERATE_TYPE_GET: "generate-type-get",
+    GENERATE_TYPE_GET_RESULT: "generate-type-get-result",
+    GENERATE_TYPE_SET: "generate-type-set",
+    GENERATE_TYPE_SET_RESULT: "generate-type-set-result",
+    CONNECTOR_CONFIG_GET: "connector-config-get",
+    CONNECTOR_CONFIG_GET_RESULT: "connector-config-get-result",
+    CONNECTOR_CONFIG_SET: "connector-config-set",
+    CONNECTOR_CONFIG_SET_RESULT: "connector-config-set-result",
+    CONNECTOR_SYNC_GET: "connector-sync-get",
+    CONNECTOR_SYNC_GET_RESULT: "connector-sync-get-result",
+    CONNECTOR_SYNC_SET: "connector-sync-set",
+    CONNECTOR_SYNC_SET_RESULT: "connector-sync-set-result",
+    CONNECTOR_PENDING_GET: "connector-pending-get",
+    CONNECTOR_PENDING_GET_RESULT: "connector-pending-get-result",
+    CONNECTOR_PENDING_SET: "connector-pending-set",
+    CONNECTOR_PENDING_SET_RESULT: "connector-pending-set-result",
+    CONNECTOR_LOG_SEND: "connector-log-send",
+    CONNECTOR_LOG_SEND_RESULT: "connector-log-send-result",
+    GENERATE: "generate",
+  },
+};
+
+// ── Core State ─────────────────────────────────────────────────────────────────
+let files = [];
+let fileStates = []; // Track status for each file: waiting/processing/done/error
+let running = false;
+let startTime = 0;
+let timerInterval;
+let connectorConnected = false;
+let connectorSyncEnabled = false;
+let savedSheetLink = "";
+let generateTypeProduction = true;
+let pendingFlushInProgress = false;
+
+function setActiveTab(tab){
+  const isGenerate = tab === "generate";
+  document.getElementById("tabGenerate").classList.toggle("active", isGenerate);
+  document.getElementById("tabConfig").classList.toggle("active", !isGenerate);
+  document.getElementById("panelGenerate").classList.toggle("active", isGenerate);
+  document.getElementById("panelConfig").classList.toggle("active", !isGenerate);
+}
+
+document.getElementById("tabGenerate").addEventListener("click", () => setActiveTab("generate"));
+document.getElementById("tabConfig").addEventListener("click", () => setActiveTab("config"));
+
+const endpointInput = document.getElementById("endpointInput");
+const apiKeyInput = document.getElementById("apiKey");
+const endpointRow = document.getElementById("endpointRow");
+const configHelp = document.getElementById("configHelp");
+const syncToggle = document.getElementById("syncToggle");
+const syncToggleHint = document.getElementById("syncToggleHint");
+const connectBtn = document.getElementById("connectBtn");
+const generateTypeToggle = document.getElementById("generateTypeToggle");
+const generateTypeTitle = document.getElementById("generateTypeTitle");
+const generateTypeHint = document.getElementById("generateTypeHint");
+const remarkInput = document.getElementById("remarkInput");
+
+function getGenerateTypeLabel(enabled){
+  return enabled ? "Production" : "Test";
+}
+
+function setGenerateTypeEnabled(enabled){
+  generateTypeProduction = !!enabled;
+  generateTypeToggle.checked = generateTypeProduction;
+  generateTypeTitle.textContent = getGenerateTypeLabel(generateTypeProduction);
+  generateTypeHint.textContent = "Turn ON = Production, Turn OFF = Test";
+}
+
+function setConnectorConnected(connected){
+  connectorConnected = !!connected;
+  connectBtn.style.background = connectorConnected ? "var(--green)" : "var(--blue)";
+  connectBtn.innerHTML = connectorConnected ? `${ICON_CHECKFRAME} Connected` : `${ICON_LINK} Connect`;
+}
+
+function getConfigHelpText(syncEnabled){
+  if(!syncEnabled){
+    return "1. Log sync is currently OFF.\n2. Turn ON \"Enable Google Sheet Log Sync\" to configure syncing.\n3. You can still generate news without Google Sheet sync.";
+  }
+
+  return "1. Paste your Google Sheet link.\n2. Share that Sheet with n.pboat@gmail.com as Editor.\n3. Click Connect. Logs will sync automatically after each generation.";
+}
+
+function refreshConnectButtonState(){
+  if(!connectorSyncEnabled){
+    connectBtn.disabled = true;
+    endpointInput.disabled = true;
+    endpointRow.classList.add("disabled");
+    configHelp.textContent = getConfigHelpText(false);
+    return;
+  }
+
+  endpointInput.disabled = false;
+  endpointRow.classList.remove("disabled");
+  configHelp.textContent = getConfigHelpText(true);
+
+  const value = endpointInput.value.trim();
+  connectBtn.disabled = value.length === 0;
+  if(value !== savedSheetLink){
+    setConnectorConnected(false);
+  }
+}
+
+function setConnectorSyncEnabled(enabled){
+  connectorSyncEnabled = !!enabled;
+  syncToggle.checked = connectorSyncEnabled;
+  syncToggleHint.textContent = connectorSyncEnabled
+    ? "Turn ON to sync logs to your Google Sheet."
+    : "Turn OFF to skip Google Sheet connection and still use the plugin.";
+  refreshConnectButtonState();
+}
+
+endpointInput.addEventListener("input", refreshConnectButtonState);
+
+let apiKeySaveTimer;
+
+function scheduleApiKeySave(){
+  clearTimeout(apiKeySaveTimer);
+  apiKeySaveTimer = setTimeout(async () => {
+    try {
+      await requestLogAction(CONFIG.MESSAGE_TYPES.API_KEY_SET, { apiKey: apiKeyInput.value || "" });
+    } catch (e) {
+      console.warn("[Config] Failed to persist API key:", e.message);
+    }
+  }, CONFIG.DEBOUNCE_API_KEY_MS);
+}
+
+apiKeyInput.addEventListener("input", scheduleApiKeySave);
+apiKeyInput.addEventListener("blur", scheduleApiKeySave);
+
+generateTypeToggle.addEventListener("change", async () => {
+  const nextValue = generateTypeToggle.checked;
+  try {
+    const result = await requestLogAction(CONFIG.MESSAGE_TYPES.GENERATE_TYPE_SET, { enabled: nextValue });
+    setGenerateTypeEnabled(result.enabled);
+    document.getElementById("status").innerText = `✅ Generate Type: ${getGenerateTypeLabel(result.enabled)}`;
+  } catch (e) {
+    generateTypeToggle.checked = !nextValue;
+    setGenerateTypeEnabled(!nextValue);
+    document.getElementById("status").innerText = `❌ Failed to update Generate Type: ${e.message}`;
+  }
+});
+
+syncToggle.addEventListener("change", async () => {
+  const nextValue = syncToggle.checked;
+  try {
+    const result = await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_SYNC_SET, { enabled: nextValue });
+    setConnectorSyncEnabled(result.enabled);
+    if(!result.enabled){
+      setConnectorConnected(false);
+      document.getElementById("status").innerText = "✅ Google Sheet sync disabled";
+    } else {
+      setConnectorConnected(false);
+      refreshConnectButtonState();
+      document.getElementById("status").innerText = "⚠ Sync enabled. Connect Google Sheet to start sending logs";
+    }
+  } catch (e) {
+    syncToggle.checked = !nextValue;
+    setConnectorSyncEnabled(!nextValue);
+    document.getElementById("status").innerText = `❌ Failed to update sync setting: ${e.message}`;
+  }
+});
+
+connectBtn.addEventListener("click", async () => {
+  if(!connectorSyncEnabled){
+    document.getElementById("status").innerText = "⚠ Enable Google Sheet Log Sync first";
+    return;
+  }
+
+  const sheetUrl = endpointInput.value.trim();
+  if(!sheetUrl){
+    document.getElementById("status").innerText = "❌ Please enter Google Sheet link";
+    return;
+  }
+
+  connectBtn.disabled = true;
+  connectBtn.innerHTML = `<span class="spinner"></span> Connecting`;
+
+  try {
+    const result = await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_CONFIG_SET, { sheetUrl });
+    savedSheetLink = result.sheetUrl || sheetUrl;
+    endpointInput.value = savedSheetLink;
+    setConnectorConnected(true);
+    document.getElementById("status").innerText = "✅ Google Sheet connected";
+    await flushPendingLogsIfPossible();
+  } catch (e) {
+    setConnectorConnected(false);
+    document.getElementById("status").innerText = `❌ Connect failed: ${e.message}`;
+  } finally {
+    refreshConnectButtonState();
+  }
+});
+
+async function initializeConnectorConfig(){
+  try {
+    const data = await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_CONFIG_GET);
+    const sheetUrl = (data.sheetUrl || "").trim();
+    if(sheetUrl){
+      endpointInput.value = sheetUrl;
+      savedSheetLink = sheetUrl;
+      setConnectorConnected(Boolean(data.connected));
+      refreshConnectButtonState();
+      return;
+    }
+  } catch (e) {
+    console.warn("[Connector] Could not load saved config:", e.message);
+  }
+
+  setConnectorConnected(false);
+  refreshConnectButtonState();
+}
+
+async function initializeApiKeyConfig(){
+  try {
+    const data = await requestLogAction(CONFIG.MESSAGE_TYPES.API_KEY_GET);
+    if(typeof data.apiKey === "string"){
+      apiKeyInput.value = data.apiKey;
+    }
+  } catch (e) {
+    console.warn("[Config] Could not load API key:", e.message);
+  }
+}
+
+async function initializeConnectorSync(){
+  try {
+    const data = await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_SYNC_GET);
+    setConnectorSyncEnabled(!!data.enabled);
+    return;
+  } catch (e) {
+    console.warn("[Connector] Could not load sync toggle:", e.message);
+  }
+
+  setConnectorSyncEnabled(false);
+}
+
+async function initializeGenerateType(){
+  try {
+    const data = await requestLogAction(CONFIG.MESSAGE_TYPES.GENERATE_TYPE_GET);
+    setGenerateTypeEnabled(data.enabled !== false);
+    return;
+  } catch (e) {
+    console.warn("[Generate Type] Could not load setting:", e.message);
+  }
+
+  setGenerateTypeEnabled(true);
+}
+
+// ── Eye Toggle ─────────────────────────────────────────────────────────────────
+function toggleApiKey(){
+  const input = document.getElementById("apiKey");
+  const icon  = document.getElementById("eyeIcon");
+  if(input.type === "password"){
+    input.type = "text";
+    icon.outerHTML = `<svg id="eyeIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+  } else {
+    input.type = "password";
+    icon.outerHTML = `<svg id="eyeIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  }
+}
+
+// ── Auto Resize (with debounce to avoid spam) ────────────────────────────────
+let resizeTimeout;
+const resizeObserver = new ResizeObserver(() => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    const h = document.querySelector(".plugin-window").offsetHeight;
+    parent.postMessage({ pluginMessage: { type: CONFIG.MESSAGE_TYPES.RESIZE, height: h } }, "*");
+  }, CONFIG.DEBOUNCE_RESIZE_MS);
+});
+resizeObserver.observe(document.querySelector(".plugin-window"));
+
+// ── Drop Zone Drag Feedback ────────────────────────────────────────────────────
+const dz = document.getElementById("dropzone");
+const fileInput = document.getElementById("file");
+
+function createFileKey(file){
+  return [file.name, file.size, file.lastModified].join("::");
+}
+
+function compareFilesByName(a, b){
+  const byName = a.name.localeCompare(b.name, undefined, {
+    numeric: true,
+    sensitivity: "base"
+  });
+
+  if(byName !== 0) return byName;
+  return a.lastModified - b.lastModified;
+}
+
+function isEditableTarget(target){
+  if(!target) return false;
+  if(target.isContentEditable) return true;
+  const tag = String(target.tagName || "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA";
+}
+
+function addFilesToQueue(incomingFiles, source = "upload"){
+  if(running) return;
+
+  const incoming = Array.from(incomingFiles || []);
+  if(incoming.length === 0) return;
+
+  const queued = files.map((file, idx) => ({ file, state: fileStates[idx] || "waiting" }));
+  const existingKeys = new Set(queued.map((entry) => createFileKey(entry.file)));
+
+  let skippedNotImage = 0;
+  let skippedTooLarge = 0;
+  let skippedDuplicate = 0;
+
+  for(const file of incoming){
+    if(!(file && String(file.type || "").toLowerCase().startsWith("image/"))){
+      skippedNotImage++;
+      continue;
+    }
+
+    if(file.size > CONFIG.MAX_FILE_SIZE_BYTES){
+      skippedTooLarge++;
+      continue;
+    }
+
+    const key = createFileKey(file);
+    if(existingKeys.has(key)){
+      skippedDuplicate++;
+      continue;
+    }
+
+    existingKeys.add(key);
+    queued.push({ file, state: "waiting" });
+  }
+
+  queued.sort((a, b) => compareFilesByName(a.file, b.file));
+
+  let skippedByLimit = 0;
+  if(queued.length > CONFIG.MAX_FILES){
+    skippedByLimit = queued.length - CONFIG.MAX_FILES;
+    queued.length = CONFIG.MAX_FILES;
+  }
+
+  files = queued.map((entry) => entry.file);
+  fileStates = queued.map((entry) => entry.state);
+
+  render();
+  updateDropLabel();
+
+  const addedCount = incoming.length - skippedNotImage - skippedTooLarge - skippedDuplicate;
+  const notes = [];
+  if(addedCount > 0) notes.push(`added ${Math.max(0, addedCount - skippedByLimit)}`);
+  if(skippedDuplicate > 0) notes.push(`${skippedDuplicate} duplicate`);
+  if(skippedNotImage > 0) notes.push(`${skippedNotImage} non-image`);
+  if(skippedTooLarge > 0) notes.push(`${skippedTooLarge} too large`);
+  if(skippedByLimit > 0) notes.push(`${skippedByLimit} over limit`);
+
+  if(notes.length > 0){
+    document.getElementById("status").innerText = `${source}: ${notes.join(", ")}`;
+  }
+}
+
+dz.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dz.classList.add("dragover");
+});
+
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+
+dz.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dz.classList.remove("dragover");
+  addFilesToQueue(e.dataTransfer?.files || [], "Drop");
+});
+
+document.addEventListener("paste", (e) => {
+  if(isEditableTarget(e.target)) return;
+  if(!e.clipboardData) return;
+
+  const filesFromPaste = [];
+  for(const item of Array.from(e.clipboardData.items || [])){
+    if(item.kind !== "file") continue;
+    const file = item.getAsFile();
+    if(file) filesFromPaste.push(file);
+  }
+
+  if(filesFromPaste.length === 0) return;
+  e.preventDefault();
+  addFilesToQueue(filesFromPaste, "Paste");
+});
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function formatTime(seconds){
+  if(seconds < 60){
+    return `${seconds} sec`;
+  }
+  const min = Math.floor(seconds / 60);
+  const sec = seconds % 60;
+  return `${min} min ${sec} sec`;
+}
+
+function sanitizeAiResponseJson(rawText){
+  const clean = String(rawText || "")
+    .replace(/```json/gi, "")
+    .replace(/```/g, "")
+    .trim();
+
+  if(!clean){
+    throw new Error("AI response is empty");
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(clean);
+  } catch (e) {
+    throw new Error(`AI response JSON is invalid: ${e.message}`);
+  }
+
+  const root =
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    Array.isArray(parsed.news_blocks)
+      ? parsed
+      : Array.isArray(parsed)
+        ? { news_blocks: parsed }
+        : null;
+
+  if(!root){
+    throw new Error("AI response must be an object with news_blocks (or a blocks array)");
+  }
+
+  const toText = (value) => {
+    if(value === undefined || value === null) return "";
+    return typeof value === "string" ? value.trim() : String(value).trim();
+  };
+
+  const dedupePairs = (pairs) => {
+    const seen = new Set();
+    const out = [];
+
+    for(const pair of pairs){
+      const label = toText(pair.label);
+      const detail = toText(pair.detail);
+      if(!label && !detail) continue;
+
+      const key = `${label}|||${detail}`;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      out.push({ label, detail });
+    }
+
+    return out;
+  };
+
+  const collectPairsDeep = (node, acc = []) => {
+    if(Array.isArray(node)){
+      for(const item of node){
+        collectPairsDeep(item, acc);
+      }
+      return acc;
+    }
+
+    if(!node || typeof node !== "object") return acc;
+
+    const label = toText(node.label ?? node.key ?? node.title ?? node.name ?? "");
+    const detail = toText(node.detail ?? node.value ?? node.content ?? node.text ?? node.description ?? "");
+    if(label || detail){
+      acc.push({ label, detail });
+    }
+
+    for(const value of Object.values(node)){
+      if(value && typeof value === "object"){
+        collectPairsDeep(value, acc);
+      }
+    }
+
+    return acc;
+  };
+
+  const normalizeRow = (row) => {
+    if(!row || typeof row !== "object") return null;
+    const label = toText(row.label ?? row.key ?? row.title);
+    const detail = toText(row.detail ?? row.value ?? row.content ?? row.text);
+
+    if(!label && !detail) return null;
+
+    return {
+      label,
+      detail
+    };
+  };
+
+  const objectToRows = (obj) => {
+    if(!obj || typeof obj !== "object" || Array.isArray(obj)) return [];
+    return Object.entries(obj)
+      .map(([label, detail]) => ({ label: toText(label), detail: toText(detail) }))
+      .filter((row) => row.label || row.detail);
+  };
+
+  const normalizeSection = (section) => {
+    if(!section || typeof section !== "object") return null;
+
+    const sectionTitle = toText(section.section_title ?? section.title ?? section.header);
+    const rowsRaw = Array.isArray(section.rows)
+      ? section.rows
+      : Array.isArray(section.items)
+        ? section.items
+        : Array.isArray(section.table_rows)
+          ? section.table_rows
+          : Array.isArray(section.entries)
+            ? section.entries
+            : section.rows && typeof section.rows === "object"
+              ? objectToRows(section.rows)
+              : section.kv && typeof section.kv === "object"
+                ? objectToRows(section.kv)
+                : [];
+
+    const rows = rowsRaw
+      .map(normalizeRow)
+      .filter(Boolean);
+
+    return {
+      section_title: sectionTitle,
+      rows
+    };
+  };
+
+  const normalizeTopPair = (pair) => {
+    if(!pair || typeof pair !== "object") return null;
+    const label = toText(pair.label ?? pair.key ?? pair.title);
+    const detail = toText(pair.detail ?? pair.value ?? pair.content ?? pair.text);
+
+    if(!label && !detail) return null;
+
+    return {
+      label,
+      detail
+    };
+  };
+
+  const normalizedBlocks = root.news_blocks
+    .map((block) => {
+      if(!block || typeof block !== "object") return null;
+
+      const blockName = toText(block.block_name ?? block.name ?? block.language);
+      if(!blockName) return null;
+
+      const topPairsRaw =
+        Array.isArray(block.top_pairs) ? block.top_pairs :
+        Array.isArray(block.pairs) ? block.pairs :
+        Array.isArray(block.header_pairs) ? block.header_pairs :
+        Array.isArray(block.summary_pairs) ? block.summary_pairs :
+        [];
+
+      const freeTextTitlesRaw =
+        Array.isArray(block.free_text_titles) ? block.free_text_titles :
+        Array.isArray(block.text_titles) ? block.text_titles :
+        typeof block.free_text_title === "string" ? [block.free_text_title] :
+        typeof block.text_title === "string" ? [block.text_title] :
+        [];
+
+      const sectionsRaw =
+        Array.isArray(block.sections) ? block.sections :
+        Array.isArray(block.tables) ? block.tables :
+        Array.isArray(block.detail_sections) ? block.detail_sections :
+        Array.isArray(block.content_sections) ? block.content_sections :
+        Array.isArray(block.table_sections) ? block.table_sections :
+        Array.isArray(block.details) ? [{ section_title: "", rows: block.details }] :
+        Array.isArray(block.detail_rows) ? [{ section_title: "", rows: block.detail_rows }] :
+        Array.isArray(block.body_rows) ? [{ section_title: "", rows: block.body_rows }] :
+        Array.isArray(block.rows)
+          ? [{ section_title: "", rows: block.rows }]
+          : block.rows && typeof block.rows === "object"
+            ? [{ section_title: "", rows: objectToRows(block.rows) }]
+            :
+        [];
+
+      const top_pairs = topPairsRaw
+        .map(normalizeTopPair)
+        .filter(Boolean);
+
+      const free_text_titles = freeTextTitlesRaw
+        .map(toText)
+        .filter(Boolean);
+
+      const sections = sectionsRaw
+        .map(normalizeSection)
+        .filter(Boolean);
+
+      if(sections.length === 0){
+        const deepPairs = dedupePairs(collectPairsDeep(block));
+        const topPairKeys = new Set(top_pairs.map((pair) => `${pair.label}|||${pair.detail}`));
+        const bodyPairs = deepPairs.filter((pair) => !topPairKeys.has(`${pair.label}|||${pair.detail}`));
+
+        if(bodyPairs.length > 0){
+          sections.push({
+            section_title: "",
+            rows: bodyPairs
+          });
+        }
+      }
+
+      return {
+        block_name: blockName,
+        top_pairs,
+        free_text_titles,
+        sections
+      };
+    })
+    .filter(Boolean);
+
+  if(normalizedBlocks.length === 0){
+    throw new Error("AI response contains no valid news blocks");
+  }
+
+  return JSON.stringify({ news_blocks: normalizedBlocks });
+}
+
+function startLiveTimer(){
+  timerInterval = setInterval(()=>{
+    const now = Date.now();
+    const sec = Math.floor((now - startTime)/1000);
+    document.getElementById("status").innerText =
+      `⏳ Processing... ${formatTime(sec)}`;
+  }, CONFIG.TIMER_UPDATE_INTERVAL_MS);
+}
+
+function stopLiveTimer(){
+  clearInterval(timerInterval);
+}
+
+function setSelected(isSelected){
+  const btn=document.getElementById("selectBtn");
+  btn.classList.remove("selected","error");
+
+  if(isSelected){
+    btn.classList.add("selected");
+    btn.innerHTML=`${ICON_CHECKFRAME} Frame Selected`;
+    return;
+  }
+
+  btn.classList.add("error");
+  btn.innerHTML="✕ Please Select a Frame";
+}
+
+const pendingLogRequests = new Map();
+let logReqSeq = 0;
+
+window.onmessage = (event) => {
+  // ── Validate Incoming Message ──
+  const msg = event.data.pluginMessage;
+  if(!msg || typeof msg !== "object") return;
+  if(!msg.type || typeof msg.type !== "string") return;
+
+  // ── Select Reference Frame Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.SELECT_FRAME_RESULT){
+    if(typeof msg.selected !== "boolean") return;
+    setSelected(msg.selected);
+    return;
+  }
+
+  // ── Get Stored Logs Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.LOGS_GET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(!Array.isArray(msg.logs)) return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    pending.resolve(msg.logs);
+    return;
+  }
+
+  // ── Save Log Entry Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.LOGS_SAVE_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve(true);
+    }else{
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Failed to save log"));
+    }
+    return;
+  }
+
+  // ── Get API Key Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.API_KEY_GET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.apiKey !== "string") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    pending.resolve({ apiKey: msg.apiKey });
+    return;
+  }
+
+  // ── Save API Key Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.API_KEY_SET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve(true);
+    } else {
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Failed to save API key"));
+    }
+    return;
+  }
+
+  // ── Get Connector Config Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_CONFIG_GET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.sheetUrl !== "string") return;
+    if(typeof msg.connected !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    pending.resolve({ sheetUrl: msg.sheetUrl, connected: msg.connected });
+    return;
+  }
+
+  // ── Save Connector Config Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_CONFIG_SET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve({ sheetUrl: typeof msg.sheetUrl === "string" ? msg.sheetUrl : "" });
+    }else{
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Connect failed"));
+    }
+    return;
+  }
+
+  // ── Send Connector Log Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_LOG_SEND_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve(true);
+    }else{
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Failed to send log"));
+    }
+    return;
+  }
+
+  // ── Get Sync Toggle Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_SYNC_GET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.enabled !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    pending.resolve({ enabled: msg.enabled });
+    return;
+  }
+
+  // ── Save Sync Toggle Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_SYNC_SET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve({ enabled: Boolean(msg.enabled) });
+    }else{
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Failed to update sync setting"));
+    }
+    return;
+  }
+
+  // ── Get Generate Type Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.GENERATE_TYPE_GET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.enabled !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    pending.resolve({ enabled: msg.enabled });
+    return;
+  }
+
+  // ── Save Generate Type Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.GENERATE_TYPE_SET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve({ enabled: Boolean(msg.enabled) });
+    }else{
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Failed to update generate type setting"));
+    }
+    return;
+  }
+
+  // ── Get Pending Logs Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_PENDING_GET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(!Array.isArray(msg.logs)) return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    pending.resolve({ logs: msg.logs });
+    return;
+  }
+
+  // ── Save Pending Logs Result ──
+  if(msg.type === CONFIG.MESSAGE_TYPES.CONNECTOR_PENDING_SET_RESULT){
+    if(typeof msg.reqId !== "number") return;
+    if(typeof msg.ok !== "boolean") return;
+    const pending = pendingLogRequests.get(msg.reqId);
+    if(!pending) return;
+    pendingLogRequests.delete(msg.reqId);
+    if(msg.ok){
+      pending.resolve({ count: Number(msg.count) || 0 });
+    }else{
+      pending.reject(new Error(typeof msg.error === "string" ? msg.error : "Failed to save pending logs"));
+    }
+    return;
+  }
+
+};
+
+
+fileInput.addEventListener("change", (e) => {
+  addFilesToQueue(e.target.files, "Click");
+  e.target.value = "";
+});
+
+function updateDropLabel(){
+  document.getElementById("dropLabel").textContent =
+    files.length > 0 ? `Reference Images (${files.length})` : "Reference Images";
+}
+
+function render(){
+  const list=document.getElementById("fileList");
+  list.innerHTML="";
+
+  files.forEach((f,i)=>{
+    const div=document.createElement("div");
+    div.id="f"+i;
+    div.className="file-item";
+
+    // Left section with filename and status
+    const left=document.createElement("div");
+    left.className="file-item-left";
+    
+    const nameSpan=document.createElement("span");
+    nameSpan.className="file-name";
+    nameSpan.textContent=f.name; // Safe: prevents XSS from filename
+    left.appendChild(nameSpan);
+    
+    const arrow=document.createElement("span");
+    arrow.className="file-arrow";
+    arrow.textContent="→";
+    left.appendChild(arrow);
+    
+    const statusSpan=document.createElement("span");
+    statusSpan.className="file-status";
+    statusSpan.id="status-"+i;
+    
+    // Use stored state instead of hardcoded "waiting"
+    const state = fileStates[i] || "waiting";
+    statusSpan.classList.add(state);
+    
+    const statusMap = {
+      waiting:    { icon: ICON_CLOCK,   text: "waiting" },
+      processing: { icon: `<span class="status-spinner"></span>`, text: "processing" },
+      done:       { icon: ICON_CHECK,   text: "done" },
+      error:      { icon: ICON_XCIRCLE, text: "error" },
+    };
+    const statusInfo = statusMap[state] || statusMap.waiting;
+    statusSpan.innerHTML = `${statusInfo.icon} ${statusInfo.text}`;
+    left.appendChild(statusSpan);
+    
+    // Actions section
+    const actions=document.createElement("div");
+    actions.className="file-actions";
+    
+    const removeBtn=document.createElement("button");
+    removeBtn.className="mini-btn danger";
+    removeBtn.title="Remove";
+    removeBtn.innerHTML=ICON_TRASH; // Safe: hardcoded
+    removeBtn.onclick=()=>removeFile(i); // Safe: closure-based
+    actions.appendChild(removeBtn);
+    
+    div.appendChild(left);
+    div.appendChild(actions);
+    list.appendChild(div);
+  });
+}
+
+function removeFile(i){
+  if(running) return;
+  files.splice(i,1);
+  fileStates.splice(i,1); // Remove corresponding state
+  render();
+  updateDropLabel();
+}
+
+function setFileStatus(i,s){
+  const el=document.getElementById("f"+i);
+  const label=document.getElementById("status-"+i);
+
+  if(!el || !label) return;
+
+  // Save state to fileStates so it persists across re-renders
+  fileStates[i] = s;
+  
+  label.className="file-status "+s;
+
+  const statusMap = {
+    waiting:    { icon: ICON_CLOCK,   text: "waiting" },
+    processing: { icon: `<span class="status-spinner"></span>`, text: "processing" },
+    done:       { icon: ICON_CHECK,   text: "done" },
+    error:      { icon: ICON_XCIRCLE, text: "error" },
+  };
+  const { icon, text } = statusMap[s] || statusMap.waiting;
+  label.innerHTML = `${icon} ${text}`; // Safe: hardcoded icons and predefined text
+
+  const actions = el.querySelector(".file-actions");
+  actions.innerHTML = ""; // Clear old buttons
+  
+  if(s === "error"){
+    const retryBtn=document.createElement("button");
+    retryBtn.className="mini-btn";
+    retryBtn.title="Retry";
+    retryBtn.innerHTML=ICON_RETRY; // Safe: hardcoded
+    retryBtn.onclick=()=>retryFile(i); // Safe: closure-based
+    actions.appendChild(retryBtn);
+  }
+  
+  const removeBtn=document.createElement("button");
+  removeBtn.className="mini-btn danger";
+  removeBtn.title="Remove";
+  removeBtn.innerHTML=ICON_TRASH; // Safe: hardcoded
+  removeBtn.onclick=()=>removeFile(i); // Safe: closure-based
+  actions.appendChild(removeBtn);
+}
+
+function progress(done,total){
+  const bar = document.getElementById("bar");
+  bar.style.width=(done/total*100)+"%";
+  bar.classList.add("active");
+}
+
+function clearUI(){
+  if(running) return;
+
+  files=[];
+  fileStates=[]; // Clear file states
+  render();
+  updateDropLabel();
+
+  document.getElementById("file").value="";
+  remarkInput.value = "";
+
+  const btn=document.getElementById("selectBtn");
+  btn.classList.remove("selected");
+  btn.innerHTML="Select Reference Frame";
+
+  document.getElementById("status").innerText="Idle";
+
+  const bar = document.getElementById("bar");
+  bar.style.width="0%";
+  bar.classList.remove("active");
+  document.querySelector(".progress").classList.remove("done");
+}
+
+async function retryFile(i){
+  if(running) return;
+  const apiKey=document.getElementById("apiKey").value;
+  if(!apiKey){ alert("Please input API Key in the Configuration tab"); return; }
+
+  const file = files[i];
+  setFileStatus(i,"processing");
+  document.getElementById("status").innerText = `⏳ Retrying... ${file.name}`;
+
+  try{
+    const base64=await toBase64(file);
+    const res=await fetch(CONFIG.OPENAI_API_ENDPOINT,{
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer "+apiKey,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        model: CONFIG.OPENAI_API_MODEL,
+        input:[{
+          role:"user",
+          content:[
+            {type:"input_text",text:OPENAI_PROMPT},
+            {type:"input_image",image_url:"data:image/png;base64,"+base64}
+          ]
+        }]
+      })
+    });
+
+    if(!res.ok){
+      console.error(`[Retry] ${file.name} - HTTP ${res.status}: ${res.statusText}`);
+      setFileStatus(i,"error");
+      document.getElementById("status").innerText = `❌ Retry failed: HTTP ${res.status}`;
+      return;
+    }
+
+    const data=await res.json();
+    const text=data.output?.[0]?.content?.[0]?.text||"";
+    console.log(`[Retry] ${file.name}:`,text?`✓ OK (length:${text.length})`:"✗ Empty");
+
+    if(!text){
+      setFileStatus(i,"error");
+      document.getElementById("status").innerText = `❌ Retry returned empty response`;
+      return;
+    }
+
+    const sanitizedJson = sanitizeAiResponseJson(text);
+    try {
+      const parsedDebug = JSON.parse(sanitizedJson);
+      const blocksDebug = Array.isArray(parsedDebug.news_blocks) ? parsedDebug.news_blocks : [];
+      const rowCountDebug = blocksDebug.reduce((sum, block) => {
+        const sections = Array.isArray(block.sections) ? block.sections : [];
+        const rows = sections.reduce((rowsSum, sec) => rowsSum + (Array.isArray(sec.rows) ? sec.rows.length : 0), 0);
+        return sum + rows;
+      }, 0);
+      console.log(`[Retry] ${file.name} normalized blocks=${blocksDebug.length}, rows=${rowCountDebug}`);
+    } catch (debugErr) {}
+
+    parent.postMessage({
+      pluginMessage:{
+          type: CONFIG.MESSAGE_TYPES.GENERATE,
+          json: sanitizedJson,
+          filename: file.name.replace(/\.[^/.]+$/, "")
+      }
+    },"*");
+
+    setFileStatus(i,"done");
+    document.getElementById("status").innerText = `✅ Retry successful: ${file.name}`;
+  }catch(e){
+    console.error(`[Retry] ${file.name} error:`,e.message);
+    setFileStatus(i,"error");
+    document.getElementById("status").innerText = `❌ Retry error: ${e.message}`;
+  }
+}
+</script>
+
+<script>
+// ==========================
+// AI Prompt
+// ==========================
+const OPENAI_PROMPT = [
+"You are a News Content Extraction Engine.",
+"Analyze a wireframe image and extract visible news content into strict JSON for a Figma template fill workflow.",
+"",
+"OUTPUT RULES:",
+"- Return STRICT JSON only. No markdown, no code fences, no explanation.",
+"- Root must be an object with key: news_blocks.",
+"- news_blocks must be an array.",
+"",
+"JSON SHAPE:",
+"{",
+'  "news_blocks": [',
+"    {",
+'      "block_name": "Thai Content or English Content",',
+'      "top_pairs": [{ "label": "", "detail": "" }],',
+'      "free_text_titles": [""],',
+'      "sections": [',
+"        {",
+'          "section_title": "",',
+'          "rows": [{ "label": "", "detail": "" }]',
+"        }",
+"      ]",
+"    }",
+"  ]",
+"}",
+"",
+"EXTRACTION RULES:",
+"- Preserve exact visible text from the image.",
+"- Preserve Thai and English exactly as seen.",
+"- Do not translate, summarize, or paraphrase.",
+"- Keep top-to-bottom order within each block.",
+"- If a row has only detail text, keep label as empty string.",
+"- If some content is missing/unclear, use empty string rather than omitting keys.",
+"- Put only the first top headline/security items in top_pairs.",
+"- Put ALL remaining detail/table lines under sections[].rows.",
+"- sections[].rows must include every visible row in order.",
+"- Do not leave sections empty when body detail exists.",
+"- For this type of announcement, each block usually has 7+ rows in sections[].rows.",
+"- For lines in the form 'Label: Detail', map label text before ':' to row.label and text after ':' to row.detail.",
+"- For multi-line detail text, keep all lines in row.detail.",
+"",
+"BLOCK MAPPING HINTS:",
+"- Use block_name = Thai Content for Thai column.",
+"- Use block_name = English Content for English column.",
+"- Use top_pairs for top headline/security pairs above the table.",
+"- Use free_text_titles for standalone heading lines.",
+"- Use sections for table-like groups with section_title and rows.",
+"",
+"MINIMUM EXPECTATION FOR THIS TYPE OF NEWS:",
+"- Each language block should include at least 1 section with multiple rows.",
+"- Do not stop after top_pairs; continue extracting body details until the end of the visible table.",
+"- Target at least 7 body rows for Thai Content and at least 7 body rows for English Content when present.",
+"",
+"STRICT FAILURE AVOIDANCE:",
+"- If unsure about section_title, set section_title to empty string but still return rows.",
+"- Never return only top_pairs when body rows are visible.",
+"",
+"QUALITY BAR:",
+"- Include all meaningful visible content.",
+"- Avoid hallucination.",
+"- Keep punctuation and casing as shown in image."
+
+].join("\\n");
+
+// ══════════════════════════════════════════════════════════════════════════
+// GENERATION LOG (figma.clientStorage via backend + download)
+// ══════════════════════════════════════════════════════════════════════════
+function requestLogAction(type, payload = {}){
+  return new Promise((resolve, reject) => {
+    const reqId = ++logReqSeq;
+    pendingLogRequests.set(reqId, { resolve, reject });
+
+    parent.postMessage({
+      pluginMessage: { type, reqId, ...payload }
+    }, "*");
+
+    setTimeout(() => {
+      if(pendingLogRequests.has(reqId)){
+        pendingLogRequests.delete(reqId);
+        reject(new Error("Log request timeout"));
+      }
+    }, CONFIG.LOG_REQUEST_TIMEOUT_MS);
+  });
+}
+
+async function initializeConnectorSettings(){
+  await initializeApiKeyConfig();
+  await initializeGenerateType();
+  await initializeConnectorSync();
+  await initializeConnectorConfig();
+  await flushPendingLogsIfPossible();
+}
+
+initializeConnectorSettings();
+
+async function getGenerationLogs(){
+  return await requestLogAction("logs-get");
+}
+
+function formatLocalDate(now){
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function formatLocalTime(now){
+  const h = String(now.getHours()).padStart(2, "0");
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const s = String(now.getSeconds()).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+async function logGeneration(success, failed, durationSec, remark){
+  try {
+    const now = new Date();
+    const dateStr = formatLocalDate(now);
+    const timeStr = formatLocalTime(now);
+    const generateType = getGenerateTypeLabel(generateTypeProduction);
+    
+    const entry = {
+      date: dateStr,
+      time: timeStr,
+      generate_type: generateType,
+      duration_sec: durationSec,
+      success: success,
+      failed: failed,
+      total: success + failed,
+      timestamp: now.toISOString(),
+      remark: typeof remark === "string" ? remark : ""
+    };
+
+    await requestLogAction(CONFIG.MESSAGE_TYPES.LOGS_SAVE, { entry });
+
+    if(connectorSyncEnabled){
+      await enqueueOrSendLog(entry);
+    }
+
+    console.log("[Log] Saved entry:", entry);
+  } catch (e) {
+    console.error("[Log] Error saving log:", e.message);
+  }
+}
+
+async function downloadGenerationLog(){
+  try {
+    const logs = await getGenerationLogs();
+    const status = document.getElementById("status");
+    
+    if(logs.length === 0){
+      status.innerText = "No logs yet - generate some news first";
+      return;
+    }
+
+    const totalDurationSec = logs.reduce((sum, log) => {
+      const sec = Number(log.duration_sec) || 0;
+      return sum + sec;
+    }, 0);
+
+    const productionCount = logs.filter((log) => (log.generate_type || "Production") === "Production").length;
+    const testCount = logs.length - productionCount;
+    
+    let content = `=== AI Gen News - Complete Generation Log ===\n`;
+    content += `Total Entries: ${logs.length}\n`;
+    content += `Total Duration: ${totalDurationSec} sec\n`;
+    content += `Production Runs: ${productionCount}\n`;
+    content += `Test Runs: ${testCount}\n\n`;
+    
+    logs.forEach((log) => {
+      content += `${log.date} ${log.time}\n`;
+      content += `Generate Type: ${log.generate_type || "Production"}\n`;
+      content += `Duration: ${Number(log.duration_sec) || 0} sec\n`;
+      content += `Result: ${Number(log.success) || 0} success / ${Number(log.failed) || 0} failed / ${Number(log.total) || 0} total\n`;
+      content += `Remark: ${(typeof log.remark === "string" && log.remark.trim()) ? log.remark.trim() : "-"}\n`;
+      content += "----------------------------------------\n";
+    });
+    
+    // Create blob and download
+    const blob = new Blob([content], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "generation_log_all.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    status.innerText = `✅ Downloaded ${logs.length} logs (Total ${totalDurationSec} sec)`;
+    console.log("[Log] Downloaded complete log:", logs.length, "entries");
+  } catch (e) {
+    console.error("[Log] Error downloading log:", e.message);
+    document.getElementById("status").innerText = "❌ Error: " + e.message;
+  }
+}
+
+function sleep(ms){
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function getPendingSyncLogs(){
+  const data = await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_PENDING_GET);
+  return Array.isArray(data.logs) ? data.logs : [];
+}
+
+async function setPendingSyncLogs(logs){
+  const safeLogs = Array.isArray(logs) ? logs : [];
+  await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_PENDING_SET, { logs: safeLogs });
+}
+
+async function queuePendingLog(entry){
+  try {
+    const pending = await getPendingSyncLogs();
+    pending.push(entry);
+    await setPendingSyncLogs(pending);
+  } catch (e) {
+    console.error("[Log] Failed to queue pending log:", e.message);
+  }
+}
+
+async function sendConnectorLogWithRetry(entry){
+  let attempt = 0;
+  let lastError = null;
+
+  while(attempt < CONFIG.CONNECTOR_LOG_RETRY_MAX){
+    try {
+      await requestLogAction(CONFIG.MESSAGE_TYPES.CONNECTOR_LOG_SEND, { entry });
+      return true;
+    } catch (e) {
+      lastError = e;
+      attempt += 1;
+      if(attempt >= CONFIG.CONNECTOR_LOG_RETRY_MAX){
+        break;
+      }
+      const delayMs = CONFIG.CONNECTOR_LOG_RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1);
+      await sleep(delayMs);
+    }
+  }
+
+  throw lastError || new Error("Unknown connector send failure");
+}
+
+async function flushPendingLogsIfPossible(){
+  if(pendingFlushInProgress) return;
+  if(!connectorSyncEnabled || !connectorConnected) return;
+
+  pendingFlushInProgress = true;
+  try {
+    const pending = await getPendingSyncLogs();
+    if(pending.length === 0) return;
+
+    const stillPending = [];
+    for(const entry of pending){
+      try {
+        await sendConnectorLogWithRetry(entry);
+      } catch (e) {
+        stillPending.push(entry);
+      }
+    }
+
+    await setPendingSyncLogs(stillPending);
+    if(stillPending.length > 0){
+      document.getElementById("status").innerText = `⚠ Pending logs remaining: ${stillPending.length}`;
+    }
+  } catch (e) {
+    console.error("[Log] Failed to flush pending logs:", e.message);
+  } finally {
+    pendingFlushInProgress = false;
+  }
+}
+
+async function enqueueOrSendLog(entry){
+  if(!connectorConnected){
+    await queuePendingLog(entry);
+    return;
+  }
+
+  await flushPendingLogsIfPossible();
+
+  try {
+    await sendConnectorLogWithRetry(entry);
+  } catch (e) {
+    await queuePendingLog(entry);
+    document.getElementById("status").innerText = "⚠ Log sync delayed. Will retry automatically.";
+  }
+}
+
+function selectFrame(){
+  parent.postMessage({pluginMessage:{type: CONFIG.MESSAGE_TYPES.SELECT_FRAME}},"*");
+}
+
+async function generateWrapper(){
+  if(running) return;
+
+  const apiKey=document.getElementById("apiKey").value;
+
+  if(!apiKey){ alert("Please input API Key in the Configuration tab"); return; }
+  
+  // Validate API key format
+  if(!apiKey.startsWith("sk-") || apiKey.length < 20){
+    alert("Invalid API Key format (should start with 'sk-')");
+    return;
+  }
+
+  const selected=document.getElementById("selectBtn").classList.contains("selected");
+  if(!selected){ alert("Please select reference frame"); return; }
+
+  if(connectorSyncEnabled && !connectorConnected){
+    setActiveTab("config");
+    alert("Please connect Google Sheet first");
+    return;
+  }
+
+  if(!files.length){ alert("Please upload image"); return; }
+
+  const remark = remarkInput.value.trim();
+
+  // Validate file count and size limits (prevent DoS/cost overruns)
+  if(files.length > CONFIG.MAX_FILES){
+    alert(`Maximum ${CONFIG.MAX_FILES} files allowed. You have ${files.length}`);
+    return;
+  }
+  
+  for(let f of files){
+    if(f.size > CONFIG.MAX_FILE_SIZE_BYTES){
+      alert(`File "${f.name}" exceeds ${CONFIG.MAX_FILE_SIZE_MB}MB limit`);
+      return;
+    }
+  }
+
+  running=true;
+
+  startTime = Date.now();
+  startLiveTimer();
+
+  const btn = document.getElementById("genBtn");
+  btn.disabled = true;
+  btn.classList.add("loading");
+  btn.innerHTML = `<span class="spinner"></span> Generating`;
+
+  document.querySelector(".progress").classList.remove("done");
+
+  let done=0;
+  let success=0;
+  let fail=0;
+
+  for(let i=0;i<files.length;i++){
+    setFileStatus(i,"processing");
+
+    const file = files[i];
+
+    try{
+      const base64=await toBase64(file);
+
+      const res=await fetch(CONFIG.OPENAI_API_ENDPOINT,{
+        method:"POST",
+        headers:{
+          "Authorization":"Bearer "+apiKey,
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({
+          model: CONFIG.OPENAI_API_MODEL,
+          input:[{
+            role:"user",
+            content:[
+              {type:"input_text",text:OPENAI_PROMPT},
+              {type:"input_image",image_url:"data:image/png;base64,"+base64}
+            ]
+          }]
+        })
+      });
+
+      if(!res.ok){
+        console.error(`[Generate] ${file.name} - HTTP ${res.status}: ${res.statusText}`);
+        setFileStatus(i,"error");
+        fail++;
+        done++;
+        progress(done,files.length);
+        continue;
+      }
+
+      const data=await res.json();
+      const text=data.output?.[0]?.content?.[0]?.text||"";
+      console.log(`[Generate] ${file.name}:`,text?`✓ OK (length:${text.length})`:"✗ Empty");
+
+      if(!text){
+        setFileStatus(i,"error");
+        fail++;
+        done++;
+        progress(done,files.length);
+        continue;
+      }
+
+      let sanitizedJson;
+      try {
+        sanitizedJson = sanitizeAiResponseJson(text);
+        try {
+          const parsedDebug = JSON.parse(sanitizedJson);
+          const blocksDebug = Array.isArray(parsedDebug.news_blocks) ? parsedDebug.news_blocks : [];
+          const rowCountDebug = blocksDebug.reduce((sum, block) => {
+            const sections = Array.isArray(block.sections) ? block.sections : [];
+            const rows = sections.reduce((rowsSum, sec) => rowsSum + (Array.isArray(sec.rows) ? sec.rows.length : 0), 0);
+            return sum + rows;
+          }, 0);
+          console.log(`[Generate] ${file.name} normalized blocks=${blocksDebug.length}, rows=${rowCountDebug}`);
+        } catch (debugErr) {}
+      } catch (sanitizeErr) {
+        console.error(`[Generate] ${file.name} sanitize error:`, sanitizeErr.message);
+        setFileStatus(i,"error");
+        fail++;
+        done++;
+        progress(done,files.length);
+        continue;
+      }
+
+      parent.postMessage({
+        pluginMessage:{
+          type:"generate",
+          json:sanitizedJson,
+          filename:file.name.replace(/\.[^/.]+$/,"")
+        }
+      },"*");
+
+      setFileStatus(i,"done");
+      success++;
+      done++;
+      progress(done,files.length);
+    }catch(e){
+      console.error(`[Generate] ${file.name} error:`,e.message);
+      setFileStatus(i,"error");
+      fail++;
+      done++;
+      progress(done,files.length);
+    }
+  }
+
+  stopLiveTimer();
+
+  const totalSec = Math.floor((Date.now() - startTime) / 1000);
+
+  document.querySelector(".progress").classList.add("done");
+  document.getElementById("bar").style.width="100%";
+
+  document.getElementById("status").innerText =
+    `✅ ${success} Success / ❌ ${fail} Failed • 🏷 ${getGenerateTypeLabel(generateTypeProduction)} • ⏱ ${formatTime(totalSec)}`;
+
+  // Log generation metrics via backend storage
+  await logGeneration(success, fail, totalSec, remark);
+
+  setTimeout(()=>{
+    running=false;
+
+    btn.disabled = false;
+    btn.classList.remove("loading");
+    btn.innerHTML = `${ICON_WAND} Generate`;
+
+  },CONFIG.BUTTON_RESET_DELAY_MS);
+}
+
+function toBase64(file){
+  return new Promise((res)=>{
+    const reader=new FileReader();
+    reader.onload=()=>res(reader.result.split(",")[1]);
+    reader.readAsDataURL(file);
+  });
+}
+</script>
+
+</body>
+</html>
